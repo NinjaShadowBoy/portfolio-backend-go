@@ -2,7 +2,7 @@
 
 # Build stage: same flags as `make build`, so the image and a bare-metal
 # binary are byte-for-byte the same program. VERSION is stamped into
-# main.version and shows up as service.version in SigNoz.
+# main.version and exported as the service.version resource attribute.
 FROM golang:1.27-alpine AS build
 WORKDIR /src
 ARG VERSION=dev

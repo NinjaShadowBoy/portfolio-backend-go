@@ -1,9 +1,9 @@
 // Package telemetry wires the OpenTelemetry SDK for traces, metrics and logs.
 //
 // Everything is exported over OTLP/HTTP to whatever OTEL_EXPORTER_OTLP_ENDPOINT
-// points at (the SigNoz collector in production). When that variable is unset,
-// Setup installs nothing: the global providers stay no-op, instrumentation
-// middleware costs nothing measurable, and local runs stay quiet.
+// points at. When that variable is unset, Setup installs nothing: the global
+// providers stay no-op, instrumentation middleware costs nothing measurable,
+// and local runs stay quiet.
 package telemetry
 
 import (
@@ -33,7 +33,7 @@ type Config struct {
 	ServiceName    string
 	ServiceVersion string
 	// Environment becomes deployment.environment.name, so production and
-	// staging can be told apart in SigNoz even though they share a host.
+	// staging can be told apart in telemetry backends even though they share a host.
 	Environment string
 }
 
@@ -55,9 +55,8 @@ func Setup(ctx context.Context, cfg Config) (func(context.Context) error, error)
 		return func(context.Context) error { return nil }, nil
 	}
 
-	// Both spellings of the environment attribute: the current semconv name,
-	// and the older deployment.environment that SigNoz's span-metrics
-	// processor keys on to split production from staging.
+	// Emit both the current semconv name and the legacy deployment.environment
+	// attribute so downstream collectors can split production from staging.
 	res, err := resource.Merge(resource.Default(), resource.NewWithAttributes(
 		semconv.SchemaURL,
 		semconv.ServiceName(cfg.ServiceName),
@@ -121,7 +120,7 @@ func Setup(ctx context.Context, cfg Config) (func(context.Context) error, error)
 	shutdowns = append(shutdowns, loggerProvider.Shutdown)
 
 	// slog.SetDefault also redirects the standard log package, so the existing
-	// log.Printf calls reach SigNoz without being rewritten.
+	// log.Printf calls reach the OTLP log exporter without being rewritten.
 	slog.SetDefault(slog.New(fanout{
 		slog.NewTextHandler(os.Stderr, nil),
 		otelslog.NewHandler(cfg.ServiceName, otelslog.WithLoggerProvider(loggerProvider)),
